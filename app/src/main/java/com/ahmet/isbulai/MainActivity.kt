@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
 
 private val Navy = Color(0xFF14243A)
 private val Teal = Color(0xFF087E8B)
@@ -58,6 +60,9 @@ fun IsBulAiApp() {
     var cvAnalysis by remember { mutableStateOf<CvAnalysis?>(null) }
     var isAnalyzingCv by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
+    var jobs by remember { mutableStateOf<List<JobListing>>(emptyList()) }
+    var isSearchingJobs by remember { mutableStateOf(false) }
+    var jobSearchError by remember { mutableStateOf("") }
     var company by remember { mutableStateOf("") }
     var contactName by remember { mutableStateOf("") }
     var contactTitle by remember { mutableStateOf("İnsan Kaynakları") }
@@ -125,13 +130,27 @@ fun IsBulAiApp() {
         }
     }
 
-    fun launchWebSearch(query: String) {
-        val url = "https://www.google.com/search?q=" + Uri.encode(query)
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    fun launchJobApplication(job: JobListing) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(job.applicationLink))) }
+    fun shareJobMessage(job: JobListing) {
+        val message = "Merhaba, ${job.company} şirketinin ${job.title} ilanıyla ilgileniyorum. Başvuru bağlantısı: ${job.applicationLink}"
+        val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
+        context.startActivity(Intent.createChooser(intent, "İlanı hangi uygulamayla paylaşmak istersin?"))
     }
-    fun launchJobSearch(site: String) {
-        val query = listOf(role.ifBlank { "CV yetkinliklerine uygun iş" }, city, skills, experience, "iş ilanı", site).filter { it.isNotBlank() }.joinToString(" ")
-        launchWebSearch(query)
+    fun searchJobsInApp() {
+        searched = true; isSearchingJobs = true; jobSearchError = ""; jobs = emptyList()
+        val activity = context as? Activity
+        Thread {
+            try {
+                val result = JobSearchService.search(role, skills, experience)
+                activity?.runOnUiThread {
+                    jobs = result; isSearchingJobs = false
+                    if (result.isEmpty()) jobSearchError = "Bu aramada Türkiye'den başvurulabilen ilan bulunamadı."
+                    speechEngine?.speak(if (result.isEmpty()) "Aramana uygun ilan bulamadım." else "${result.size} ilan buldum. Eşleşme puanına göre sıraladım.", TextToSpeech.QUEUE_FLUSH, null, "job-results")
+                }
+            } catch (e: Exception) {
+                activity?.runOnUiThread { isSearchingJobs = false; jobSearchError = "İlanlar alınamadı: ${e.message ?: "Bağlantını kontrol et."}" }
+            }
+        }.start()
     }
     fun launchEmail() {
         val address = contactEmail.ifBlank { email }
@@ -218,28 +237,39 @@ fun IsBulAiApp() {
                     }
                 }
                 item {
-                    Button(onClick = { searched = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Button(onClick = { searchJobsInApp() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                         Icon(Icons.Default.Search, null); Spacer(Modifier.width(8.dp)); Text("Profilimi kaydet ve uygun iş ara")
                     }
                 }
                 item {
-                    SectionCard("4. İş ilanları ve eşleşme") {
-                        if (searched) {
-                            Text("Profil bilgilerin hazırlandı.", fontWeight = FontWeight.Bold, color = Navy)
-                            Text("Pozisyon: ${role.ifBlank { "Belirtilmedi" }}\nKonum: ${city.ifBlank { "Türkiye geneli" }}\nDeneyim: ${experience.ifBlank { "Belirtilmedi" }}\nCV: ${cvName.ifBlank { "Yüklenmedi" }}")
-                        } else Text("Önce kişisel bilgilerini ve iş tercihlerini gir. İstersen CV dosyanı da ekle.")
-                        Text("Profiline göre arama ifadeleri hazırlanır ve seçtiğin iş sitesinde ilanlar açılır. İlanların güncelliğini, şartlarını ve başvuru bağlantısını ilanın kendi sayfasında kontrol et.", color = Color.DarkGray, fontSize = 12.sp)
-                        Button(onClick = { launchJobSearch("Google İş İlanları") }, modifier = Modifier.fillMaxWidth()) { Text("Google'da uygun ilanları ara") }
-                        OutlinedButton(onClick = { launchJobSearch("site:kariyer.net/is-ilani") }, modifier = Modifier.fillMaxWidth()) { Text("Kariyer.net ilanlarını ara") }
-                        OutlinedButton(onClick = { launchJobSearch("site:tr.indeed.com") }, modifier = Modifier.fillMaxWidth()) { Text("Indeed ilanlarını ara") }
-                        OutlinedButton(onClick = { launchJobSearch("site:linkedin.com/jobs") }, modifier = Modifier.fillMaxWidth()) { Text("LinkedIn ilanlarını ara") }
-                        Text("Bu sürüm arama sorgularını hazırlar ve tarayıcıda açar; ilanları uygulama içinde otomatik çekip puanlamaz. Kişisel telefon/e-posta uydurulmaz. İlan veya şirket sayfasında herkese açık iş iletişim bilgisi varsa oradan doğrulanmalıdır.", color = Color(0xFF9A5B00), fontSize = 12.sp)
+                    SectionCard("4. İş ilanları ve CV eşleşmesi") {
+                        Text("İlanlar uygulama içinde listelenir; arama sırasında tarayıcı açılmaz. İlk kaynak Himalayas olup Türkiye'den başvurulabilen uzaktan işleri kapsar; tüm yerel ilanları içermez.", color = Color.DarkGray, fontSize = 12.sp)
+                        if (isSearchingJobs) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Güncel ilanlar getiriliyor...", color = Teal) }
+                        if (jobSearchError.isNotBlank()) Text(jobSearchError, color = Color(0xFF9A5B00))
+                        jobs.forEach { job ->
+                            Card(colors = CardDefaults.cardColors(containerColor = Mist), shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text(job.title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text(job.company, color = Teal, fontWeight = FontWeight.SemiBold)
+                                    Text("Konum: ${job.location} • ${job.employmentType.ifBlank { "Belirtilmemiş" }}", fontSize = 12.sp)
+                                    if (job.salary.isNotBlank()) Text("Ücret: ${job.salary}", fontSize = 12.sp)
+                                    if (job.publishedAt > 0) Text("Yayın/güncelleme: ${SimpleDateFormat("dd.MM.yyyy", Locale("tr", "TR")).format(Date(job.publishedAt * 1000))}", fontSize = 11.sp)
+                                    if (job.matchScore > 0) Text("CV anahtar kelime eşleşmesi: %${job.matchScore}", color = Teal, fontWeight = FontWeight.Bold)
+                                    if (job.excerpt.isNotBlank()) Text(job.excerpt, fontSize = 13.sp)
+                                    Text("Kaynak: Himalayas", fontSize = 11.sp, color = Color.Gray)
+                                    Button(onClick = { launchJobApplication(job) }, modifier = Modifier.fillMaxWidth()) { Text("İlanın başvuru sayfasına git") }
+                                    OutlinedButton(onClick = { shareJobMessage(job) }, modifier = Modifier.fillMaxWidth()) { Text("İlanı mesajla paylaş") }
+                                    Text("Kaynak telefon/e-posta vermiyor; doğrudan arama veya e-posta bilgisi bu ilanda mevcut değil.", fontSize = 11.sp, color = Color(0xFF9A5B00))
+                                }
+                            }
+                        }
+                        OutlinedButton(onClick = { searchJobsInApp() }, modifier = Modifier.fillMaxWidth()) { Text("İlanları yenile") }
+                        Text("Veri kaynağı: himalayas.app", color = Color.Gray, fontSize = 11.sp)
                     }
                 }
                 item {
                     SectionCard("5. İşveren ve iletişim kişisi") {
-                        Text("İlan sayfasında şirket adı belli olduktan sonra, herkese açık insan kaynakları ve şirket iletişim bilgilerini arayabilirsin. Yalnızca ilan/şirket tarafından yayımlanan kurumsal iletişim bilgilerini kullan.", color = Color.DarkGray, fontSize = 13.sp)
-                        OutlinedButton(onClick = { launchWebSearch((company.ifBlank { "İstanbul şirket" }) + " insan kaynakları iletişim e-posta telefon") }, modifier = Modifier.fillMaxWidth()) { Text("Şirketin İK iletişim bilgilerini ara") }
+                        Text("İlan kaynağı iletişim bilgisi sağlarsa gösterilecek. Bulunmayan telefon veya e-posta uydurulmaz.", color = Color.DarkGray, fontSize = 13.sp)
                         OutlinedTextField(company, { company = it }, Modifier.fillMaxWidth(), label = { Text("Şirket adı") }, singleLine = true)
                         OutlinedTextField(contactName, { contactName = it }, Modifier.fillMaxWidth(), label = { Text("İlgili kişinin adı") }, singleLine = true)
                         OutlinedTextField(contactTitle, { contactTitle = it }, Modifier.fillMaxWidth(), label = { Text("Görevi") }, singleLine = true)
