@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 private val Navy = Color(0xFF14243A)
 private val Teal = Color(0xFF087E8B)
@@ -56,6 +58,27 @@ fun IsBulAiApp() {
     var draft by remember { mutableStateOf("Merhaba, yayınladığınız pozisyonla ilgileniyorum. Özgeçmişimi değerlendirmeye alabilir misiniz? Uygunluk ve başvuru süreci hakkında bilgi rica ederim. İyi çalışmalar.") }
     var pendingAction by remember { mutableStateOf("") }
     val context = LocalContext.current
+    val welcomeSpeech = "Mühendis Ahmet’in yapay zekâ destekli iş arama uygulamasına hoş geldin. CV’ni yükle, senin için en uygun iş ilanlarını bulalım."
+    var speechEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(context) {
+        var disposed = false
+        lateinit var engine: TextToSpeech
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS && !disposed) {
+                engine.language = Locale("tr", "TR")
+                engine.setSpeechRate(0.92f)
+                engine.speak(welcomeSpeech, TextToSpeech.QUEUE_FLUSH, null, "isbulai-welcome")
+            }
+        }
+        speechEngine = engine
+        onDispose {
+            disposed = true
+            engine.stop()
+            engine.shutdown()
+            speechEngine = null
+        }
+    }
 
     val cvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -96,8 +119,14 @@ fun IsBulAiApp() {
                 item {
                     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Sana uygun işi birlikte bulalım", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text("Bilgilerini gir veya CV'ni yükle. Uygun ilanları ve başvuru için doğru kişileri belirlemeye yönelik profilini hazırla.", color = Color(0xFFDCE6F2))
+                            Text("Mühendis Ahmet’in yapay zekâ destekli iş arama uygulamasına hoş geldin!", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text("CV’ni yükle, senin için en uygun iş ilanlarını bulalım.", color = Color(0xFFDCE6F2), fontSize = 16.sp)
+                            OutlinedButton(
+                                onClick = {
+                                    speechEngine?.speak(welcomeSpeech, TextToSpeech.QUEUE_FLUSH, null, "isbulai-welcome-repeat")
+                                },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            ) { Text("🔊 Karşılama mesajını tekrar dinle") }
                         }
                     }
                 }
