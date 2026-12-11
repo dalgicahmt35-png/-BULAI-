@@ -125,6 +125,14 @@ fun IsBulAiApp() {
         }
     }
 
+    fun launchWebSearch(query: String) {
+        val url = "https://www.google.com/search?q=" + Uri.encode(query)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+    fun launchJobSearch(site: String) {
+        val query = listOf(role.ifBlank { "CV yetkinliklerine uygun iş" }, city, skills, experience, "iş ilanı", site).filter { it.isNotBlank() }.joinToString(" ")
+        launchWebSearch(query)
+    }
     fun launchEmail() {
         val address = contactEmail.ifBlank { email }
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address")).apply {
@@ -220,12 +228,18 @@ fun IsBulAiApp() {
                             Text("Profil bilgilerin hazırlandı.", fontWeight = FontWeight.Bold, color = Navy)
                             Text("Pozisyon: ${role.ifBlank { "Belirtilmedi" }}\nKonum: ${city.ifBlank { "Türkiye geneli" }}\nDeneyim: ${experience.ifBlank { "Belirtilmedi" }}\nCV: ${cvName.ifBlank { "Yüklenmedi" }}")
                         } else Text("Önce kişisel bilgilerini ve iş tercihlerini gir. İstersen CV dosyanı da ekle.")
-                        Text("Canlı ilan kaynakları, CV ayrıştırma ve yapay zekâ eşleştirme henüz sunucuya bağlanmadı. Bu nedenle şu an gerçek ilan veya doğrulanmamış iletişim bilgisi gösterilmez.", color = Color(0xFF9A5B00), fontSize = 12.sp)
+                        Text("Profiline göre arama ifadeleri hazırlanır ve seçtiğin iş sitesinde ilanlar açılır. İlanların güncelliğini, şartlarını ve başvuru bağlantısını ilanın kendi sayfasında kontrol et.", color = Color.DarkGray, fontSize = 12.sp)
+                        Button(onClick = { launchJobSearch("Google İş İlanları") }, modifier = Modifier.fillMaxWidth()) { Text("Google'da uygun ilanları ara") }
+                        OutlinedButton(onClick = { launchJobSearch("site:kariyer.net/is-ilani") }, modifier = Modifier.fillMaxWidth()) { Text("Kariyer.net ilanlarını ara") }
+                        OutlinedButton(onClick = { launchJobSearch("site:tr.indeed.com") }, modifier = Modifier.fillMaxWidth()) { Text("Indeed ilanlarını ara") }
+                        OutlinedButton(onClick = { launchJobSearch("site:linkedin.com/jobs") }, modifier = Modifier.fillMaxWidth()) { Text("LinkedIn ilanlarını ara") }
+                        Text("Bu sürüm arama sorgularını hazırlar ve tarayıcıda açar; ilanları uygulama içinde otomatik çekip puanlamaz. Kişisel telefon/e-posta uydurulmaz. İlan veya şirket sayfasında herkese açık iş iletişim bilgisi varsa oradan doğrulanmalıdır.", color = Color(0xFF9A5B00), fontSize = 12.sp)
                     }
                 }
                 item {
                     SectionCard("5. İşveren ve iletişim kişisi") {
-                        Text("İlan bulunduğunda burada şirket, ilgili kişinin adı, görevi ve iletişim bilgisinin kaynağı gösterilecek. Şimdilik örnek veri girme alanlarıdır.", color = Color.DarkGray, fontSize = 13.sp)
+                        Text("İlan sayfasında şirket adı belli olduktan sonra, herkese açık insan kaynakları ve şirket iletişim bilgilerini arayabilirsin. Yalnızca ilan/şirket tarafından yayımlanan kurumsal iletişim bilgilerini kullan.", color = Color.DarkGray, fontSize = 13.sp)
+                        OutlinedButton(onClick = { launchWebSearch((company.ifBlank { "İstanbul şirket" }) + " insan kaynakları iletişim e-posta telefon") }, modifier = Modifier.fillMaxWidth()) { Text("Şirketin İK iletişim bilgilerini ara") }
                         OutlinedTextField(company, { company = it }, Modifier.fillMaxWidth(), label = { Text("Şirket adı") }, singleLine = true)
                         OutlinedTextField(contactName, { contactName = it }, Modifier.fillMaxWidth(), label = { Text("İlgili kişinin adı") }, singleLine = true)
                         OutlinedTextField(contactTitle, { contactTitle = it }, Modifier.fillMaxWidth(), label = { Text("Görevi") }, singleLine = true)
