@@ -1,22 +1,17 @@
 # İşBul AI
 
-İşBul AI Android + FastAPI başlangıç projesi.
+Türkiye genelinde iş arama sürecini kolaylaştırmak için geliştirilen Android uygulaması.
 
-## Proje kapsamı
-- Android uygulama başlangıcı: Kotlin ve Jetpack Compose
-- FastAPI backend ve PostgreSQL yapılandırması
-- İş ilanı eşleştirme modülü ve API şemaları
-- Şirket iletişim kayıtları ve kullanıcı onaylı mesaj taslakları
-- Harici servisler için entegrasyon yapılandırma şablonları
-- Docker Compose, CI iş akışı, testler ve Türkçe kurulum belgeleri
+## Android MVP 0.3.0
+- Kotlin + Jetpack Compose arayüzü
+- Meslek, şehir ve çalışma tercihi alanları
+- Arama ölçütlerini gösterme
+- Kullanıcı onayıyla e-posta taslağı oluşturma
+- Otomatik telefon araması veya izinsiz mesaj gönderimi yok
+- GitHub Actions ile APK derleme iş akışı
 
-## Durum
-Bu depo geliştirme başlangıç paketidir; canlı ilan takibi yapan, mağazaya hazır tamamlanmış bir ürün değildir. Gerçek iş ilanı kaynakları, doğrulanmış iletişim sağlayıcıları, Gmail/WhatsApp/LinkedIn yetkilendirmeleri, Firebase bilgileri ve AI servis anahtarı ayrıca yapılandırılmalıdır. Kullanıcı onayı olmadan mesaj gönderilmez.
+## Önemli kapsam notu
+Bu sürümde canlı ilan sağlayıcısı, AI servisi, Gmail/WhatsApp/LinkedIn OAuth bağlantıları ve Firebase bildirimleri henüz entegre değildir. Canlı ilanlar bağlanmadan sahte ilan veya sahte şirket iletişim bilgisi gösterilmez. İlan sağlayıcıları ve servis kimlik bilgileri ayrıca yapılandırılmalıdır.
 
-## Kurulum
-Android projesini Android Studio ile açın. Backend kurulumu için `docs/API-QUICKSTART.md` ve `docs/INTEGRATIONS.md` dosyalarını izleyin.
-
-## Kaynak paketi
-Tam proje ZIP paketi bu sohbetten indirilebilir: [IsBulAI-FullStack-v0.2.0.zip](sandbox:/mnt/data/IsBulAI-FullStack-v0.2.0.zip).
-
-> Not: ZIP dosyasının GitHub deposuna ayrıca yüklenmesi gerekiyor; bu bağlantı sohbet içindeki indirme dosyasına aittir.
+## APK
+GitHub Actions sekmesinde **Android APK Build** iş akışı her `main` güncellemesinde çalışır. Başarılı derlemenin `IsBulAI-debug-apk` adlı artifact dosyasından APK indirilebilir.
