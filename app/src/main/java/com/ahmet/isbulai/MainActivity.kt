@@ -1,5 +1,6 @@
 package com.ahmet.isbulai
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -49,6 +50,8 @@ fun IsBulAiApp() {
     var workType by remember { mutableStateOf("Tam zamanlı") }
     var cvUri by remember { mutableStateOf<Uri?>(null) }
     var cvName by remember { mutableStateOf("") }
+    var cvAnalysis by remember { mutableStateOf<CvAnalysis?>(null) }
+    var isAnalyzingCv by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var company by remember { mutableStateOf("") }
     var contactName by remember { mutableStateOf("") }
@@ -88,6 +91,32 @@ fun IsBulAiApp() {
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
             } ?: (uri.lastPathSegment ?: "CV dosyası")
+            cvAnalysis = null
+            isAnalyzingCv = true
+            Thread {
+                try {
+                    val result = CvAnalyzer.analyze(context, uri)
+                    (context as? Activity)?.runOnUiThread {
+                        cvAnalysis = result
+                        isAnalyzingCv = false
+                        if (result.name.isNotBlank()) fullName = result.name
+                        if (result.email.isNotBlank()) email = result.email
+                        if (result.phone.isNotBlank()) phone = result.phone
+                        if (result.role.isNotBlank()) role = result.role
+                        if (result.experience.isNotBlank()) experience = result.experience
+                        if (result.skills.isNotBlank()) skills = result.skills
+                        speechEngine?.speak(result.speech, TextToSpeech.QUEUE_FLUSH, null, "cv-analysis")
+                    }
+                } catch (e: Exception) {
+                    (context as? Activity)?.runOnUiThread {
+                        isAnalyzingCv = false
+                        cvAnalysis = CvAnalysis("", "", "", "", "", "", "", "",
+                            "CV okunamadı: ${e.message ?: "Dosya biçimini kontrol et."}",
+                            "CV dosyasını okuyamadım. Lütfen metin içeren bir PDF veya DOCX dosyası seç.")
+                        speechEngine?.speak("CV dosyasını okuyamadım. Lütfen metin içeren bir PDF veya DOCX dosyası seç.", TextToSpeech.QUEUE_FLUSH, null, "cv-error")
+                    }
+                }
+            }.start()
         }
     }
 
@@ -148,12 +177,25 @@ fun IsBulAiApp() {
                 }
                 item {
                     SectionCard("3. CV dosyanı yükle") {
-                        Text("PDF veya Word özgeçmişini telefonundan seçebilirsin.", color = Color.DarkGray)
-                        OutlinedButton(onClick = { cvPicker.launch(arrayOf("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Metin içeren PDF veya DOCX özgeçmişini telefonundan seçebilirsin. CV cihaz üzerinde okunur; otomatik bilgiler forma aktarılır.", color = Color.DarkGray)
+                        OutlinedButton(onClick = { cvPicker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Default.UploadFile, null); Spacer(Modifier.width(8.dp)); Text("CV seç / yükle")
                         }
                         if (cvName.isNotBlank()) Text("Seçilen dosya: $cvName", color = Teal, fontWeight = FontWeight.SemiBold)
-                        Text("Not: Bu sürüm dosyayı seçer; CV metnini otomatik okuma ve yapay zekâ ile analiz etme servisi henüz bağlanmadı.", color = Color(0xFF9A5B00), fontSize = 12.sp)
+                        if (isAnalyzingCv) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text("CV okunuyor ve bilgiler çıkarılıyor...", color = Teal)
+                        }
+                        cvAnalysis?.let { result ->
+                            Divider()
+                            Text("CV ön analizi", color = Navy, fontWeight = FontWeight.Bold)
+                            Text(result.summary, color = Color.DarkGray)
+                            if (result.education.isNotBlank()) Text("Eğitim: ${result.education}")
+                            Text("Otomatik doldurulan alanları lütfen kontrol et. Taranmış görüntü PDF'lerinde metin çıkarılamayabilir.", color = Color(0xFF9A5B00), fontSize = 12.sp)
+                            OutlinedButton(onClick = {
+                                speechEngine?.speak(result.speech, TextToSpeech.QUEUE_FLUSH, null, "cv-analysis-repeat")
+                            }, modifier = Modifier.fillMaxWidth()) { Text("🔊 CV analizini tekrar dinle") }
+                        }
                     }
                 }
                 item {
