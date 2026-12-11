@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -146,16 +151,22 @@ fun IsBulAiApp() {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Mühendis Ahmet’in yapay zekâ destekli iş arama uygulamasına hoş geldin!", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text("CV’ni yükle, senin için en uygun iş ilanlarını bulalım.", color = Color(0xFFDCE6F2), fontSize = 16.sp)
-                            OutlinedButton(
-                                onClick = {
-                                    speechEngine?.speak(welcomeSpeech, TextToSpeech.QUEUE_FLUSH, null, "isbulai-welcome-repeat")
-                                },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                            ) { Text("🔊 Karşılama mesajını tekrar dinle") }
+                    Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RobotMascot(Modifier.size(width = 126.dp, height = 146.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Merhaba Ahmet!", color = Color(0xFF75E5E0), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text("Ben senin kariyer robotunum.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("CV’ni inceleyip sana uygun fırsatları bulmana yardımcı olacağım.", color = Color(0xFFDCE6F2), fontSize = 13.sp)
+                                OutlinedButton(
+                                    onClick = {
+                                        speechEngine?.speak(welcomeSpeech, TextToSpeech.QUEUE_FLUSH, null, "isbulai-welcome-repeat")
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) { Text("🔊 Beni dinle", fontSize = 12.sp) }
+                            }
                         }
                     }
                 }
@@ -242,6 +253,31 @@ fun IsBulAiApp() {
             confirmButton = { TextButton(onClick = { val action = pendingAction; pendingAction = ""; if (action == "email") launchEmail() else launchDialer() }) { Text("Onayla") } },
             dismissButton = { TextButton(onClick = { pendingAction = "" }) { Text("Vazgeç") } }
         )
+    }
+}
+
+@Composable
+private fun RobotMascot(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val sx = size.width / 140f
+        val sy = size.height / 160f
+        fun p(x: Float, y: Float) = Offset(x * sx, y * sy)
+        drawLine(Color(0xFF72E4E0), p(70f, 18f), p(70f, 8f), strokeWidth = 4f * sx)
+        drawCircle(Color(0xFFFFC857), radius = 6f * sx, center = p(70f, 7f))
+        drawRoundRect(Color(0xFF0E5268), topLeft = p(18f, 24f), size = Size(104f * sx, 78f * sy), cornerRadius = CornerRadius(25f * sx, 25f * sy))
+        drawRoundRect(Color(0xFFB9F5F0), topLeft = p(25f, 31f), size = Size(90f * sx, 64f * sy), cornerRadius = CornerRadius(19f * sx, 19f * sy))
+        drawCircle(Color(0xFF12334A), radius = 7f * sx, center = p(49f, 58f))
+        drawCircle(Color(0xFF12334A), radius = 7f * sx, center = p(91f, 58f))
+        drawCircle(Color.White, radius = 2f * sx, center = p(51f, 56f))
+        drawCircle(Color.White, radius = 2f * sx, center = p(93f, 56f))
+        drawArc(Color(0xFF087E8B), 15f, 150f, false, topLeft = p(49f, 57f), size = Size(42f * sx, 24f * sy), style = Stroke(width = 3f * sx))
+        drawRoundRect(Color(0xFF72E4E0), topLeft = p(55f, 102f), size = Size(30f * sx, 9f * sy), cornerRadius = CornerRadius(4f * sx))
+        drawRoundRect(Color(0xFF167F91), topLeft = p(27f, 111f), size = Size(86f * sx, 43f * sy), cornerRadius = CornerRadius(16f * sx, 16f * sy))
+        drawRoundRect(Color(0xFFFFC857), topLeft = p(59f, 119f), size = Size(22f * sx, 18f * sy), cornerRadius = CornerRadius(7f * sx, 7f * sy))
+        drawLine(Color(0xFF72E4E0), p(27f, 119f), p(14f, 132f), strokeWidth = 6f * sx)
+        drawLine(Color(0xFF72E4E0), p(113f, 119f), p(126f, 132f), strokeWidth = 6f * sx)
+        drawLine(Color(0xFFB9F5F0), p(49f, 153f), p(44f, 159f), strokeWidth = 7f * sx)
+        drawLine(Color(0xFFB9F5F0), p(91f, 153f), p(96f, 159f), strokeWidth = 7f * sx)
     }
 }
 
